@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Triage the Slack Pings — Mini-Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-subtle: #f1f3f9;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-soft: #eef2ff;
+    --ok: #059669;
+    --ok-soft: #ecfdf5;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --bad: #e11d48;
+    --bad-soft: #fff1f2;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
+    --radius-xl: 20px;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .display-font {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    backdrop-filter: blur(14px);
+    background: rgba(246, 247, 251, 0.86);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .nav-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface-subtle);
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .nav-link {
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: 999px;
+    transition: all 0.18s ease;
+  }
+
+  .nav-link:hover {
+    color: var(--ink);
+  }
+
+  .nav-link.active {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 32px 24px 72px;
+  }
+
+  .hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .hero h1 {
+    margin: 0 0 6px;
+    font-size: clamp(26px, 3.6vw, 36px);
+    font-weight: 700;
+  }
+
+  .hero p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 660px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
+    padding: 24px;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 16px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.16s ease;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--surface-subtle);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .btn-ghost:hover {
+    color: var(--ink);
+    background: var(--surface-subtle);
+  }
+
+  .pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .status-banner {
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    font-size: 14px;
+  }
+
+  .status-banner.ok {
+    background: var(--ok-soft);
+    border-color: #a7f3d0;
+    color: #065f46;
+  }
+
+  .status-banner.warn {
+    background: var(--warn-soft);
+    border-color: #fde68a;
+    color: #92400e;
+  }
+
+
+    .triage-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+    }
+
+    @media (max-width: 840px) {
+      .triage-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ping-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ping-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      background: var(--surface);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ping-meta {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .ping-msg {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .rank-select {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .queue-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .slot-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .slot-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .rationale-list {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: var(--radius-lg);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .rationale-list[hidden] {
+      display: none;
+    }
+
+    .rationale-list ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+    }
+
+    .rationale-list li {
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">26</span>
+        <span>Draw &amp; Mini-Games</span>
+      </a>
+      <nav class="nav-pills" aria-label="Primary navigation">
+        <a class="nav-link" href="index.html">Roster Draw</a>
+        <a class="nav-link" href="guess-tfo-hit.html">1. Guess TFO Hit</a>
+        <a class="nav-link" href="spot-broken-page.html">2. Spot Broken Page</a>
+        <a class="nav-link active" href="triage-slack-pings.html">3. Triage Slack Pings</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Mini-Game 03 · Webmaster Prioritization</div>
+        <h1>You're the Webmaster: Triage the Slack Pings</h1>
+        <p>Four urgent-sounding Slack messages hit <code>#web-ops</code> at once. Have the room rank them from <strong>1st (Fix Immediately)</strong> to <strong>4th (Can Wait)</strong>.</p>
+      </div>
+      <div class="pill-badge">#web-ops · 4 Incoming Pings</div>
+    </section>
+
+    <section class="card">
+      <div class="triage-layout">
+        <div>
+          <h2 style="margin:0 0 12px; font-size:16px;">Assign Priority Order (1 = First, 4 = Last)</h2>
+          <div class="ping-list" id="pingList"></div>
+        </div>
+
+        <div class="queue-box">
+          <h2 style="margin:0 0 12px; font-size:16px;">Room's Triage Queue</h2>
+          <div id="queueSlots"></div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+            <button class="btn btn-primary" id="compareBtn" type="button">Compare with Webmaster Priority</button>
+            <button class="btn btn-secondary" id="clearRanksBtn" type="button">Clear Ranks</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rationale-list" id="rationaleBox" hidden>
+        <strong>Recommended Webmaster Triage &amp; Why:</strong>
+        <ul>
+          <li><strong>#1 — Broken video link 5 minutes before premiere:</strong> Immediate live launch failure affecting peak audience viewing right now.</li>
+          <li><strong>#2 — Footer link goes to a 404 page:</strong> Real broken navigation affecting site health/SEO, though lower immediate impact than a live premiere stream.</li>
+          <li><strong>#3 — Homepage banner has a typo:</strong> Worth fixing cleanly once live playback is safe, unless it's a high-visibility campaign headline.</li>
+          <li><strong>#4 — Marketing wants a new font color:</strong> Cosmetic/design request—never preempts live broken streams or dead links.</li>
+        </ul>
+      </div>
+
+      <div class="status-banner" id="triageBanner">
+        Pick a rank (<strong>1</strong> to <strong>4</strong>) for each Slack ping, then compare with the recommended webmaster triage.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PINGS = [
+      {
+        id: "p1",
+        channel: "#web-ops · @broadcast-lead · 2m ago",
+        text: "A new show's video link is broken 5 minutes before premiere.",
+        idealRank: 1
+      },
+      {
+        id: "p2",
+        channel: "#web-ops · @qa-bot · 6m ago",
+        text: "A link in the footer goes to a 404 page.",
+        idealRank: 2
+      },
+      {
+        id: "p3",
+        channel: "#editorial-fr · @content-desk · 9m ago",
+        text: "The homepage banner has a typo.",
+        idealRank: 3
+      },
+      {
+        id: "p4",
+        channel: "#brand-studio · @creative · 14m ago",
+        text: "Marketing wants a new font color.",
+        idealRank: 4
+      }
+    ];
+
+    const ranks = {};
+
+    const pingListEl = document.getElementById("pingList");
+    const queueSlotsEl = document.getElementById("queueSlots");
+    const compareBtn = document.getElementById("compareBtn");
+    const clearRanksBtn = document.getElementById("clearRanksBtn");
+    const rationaleBox = document.getElementById("rationaleBox");
+    const triageBanner = document.getElementById("triageBanner");
+
+    function render() {
+      pingListEl.innerHTML = "";
+      PINGS.forEach((p) => {
+        const card = document.createElement("div");
+        card.className = "ping-card";
+
+        const currentVal = ranks[p.id] || "";
+        card.innerHTML = `
+          <div>
+            <div class="ping-meta">${p.channel}</div>
+            <div class="ping-msg">"${p.text}"</div>
+          </div>
+          <select class="rank-select" data-ping="${p.id}" aria-label="Priority rank for ${p.text}">
+            <option value="">Rank...</option>
+            <option value="1" ${currentVal === 1 ? "selected" : ""}>#1 First</option>
+            <option value="2" ${currentVal === 2 ? "selected" : ""}>#2 Second</option>
+            <option value="3" ${currentVal === 3 ? "selected" : ""}>#3 Third</option>
+            <option value="4" ${currentVal === 4 ? "selected" : ""}>#4 Fourth</option>
+          </select>
+        `;
+        pingListEl.appendChild(card);
+      });
+
+      document.querySelectorAll(".rank-select").forEach((sel) => {
+        sel.addEventListener("change", (e) => {
+          const id = e.target.dataset.ping;
+          const val = Number(e.target.value);
+          if (!val) {
+            delete ranks[id];
+          } else {
+            Object.keys(ranks).forEach((otherId) => {
+              if (otherId !== id && ranks[otherId] === val) {
+                delete ranks[otherId];
+              }
+            });
+            ranks[id] = val;
+          }
+          render();
+        });
+      });
+
+      queueSlotsEl.innerHTML = "";
+      for (let slot = 1; slot <= 4; slot++) {
+        const matched = PINGS.find((p) => ranks[p.id] === slot);
+        const div = document.createElement("div");
+        div.className = "slot-row";
+        div.innerHTML = `
+          <div class="slot-label">Priority #${slot}</div>
+          <div style="font-size:13px; font-weight:${matched ? "600" : "400"}; color:${matched ? "var(--ink)" : "var(--muted)"};">
+            ${matched ? `"${matched.text}"` : "Unassigned"}
+          </div>
+        `;
+        queueSlotsEl.appendChild(div);
+      }
+    }
+
+    compareBtn.addEventListener("click", () => {
+      rationaleBox.hidden = false;
+      let exactMatches = 0;
+      PINGS.forEach((p) => {
+        if (ranks[p.id] === p.idealRank) exactMatches += 1;
+      });
+      triageBanner.className = "status-banner ok";
+      triageBanner.innerHTML = `Exact priority matches with recommended webmaster triage: <strong>${exactMatches} / 4</strong>. See the breakdown above to debate edge cases!`;
+    });
+
+    clearRanksBtn.addEventListener("click", () => {
+      Object.keys(ranks).forEach((k) => delete ranks[k]);
+      rationaleBox.hidden = true;
+      triageBanner.className = "status-banner";
+      triageBanner.innerHTML = `Pick a rank (<strong>1</strong> to <strong>4</strong>) for each Slack ping, then compare with the recommended webmaster triage.`;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

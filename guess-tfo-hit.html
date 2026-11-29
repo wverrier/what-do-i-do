@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guess the TFO Hit — Mini-Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-subtle: #f1f3f9;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-soft: #eef2ff;
+    --ok: #059669;
+    --ok-soft: #ecfdf5;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --bad: #e11d48;
+    --bad-soft: #fff1f2;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
+    --radius-xl: 20px;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .display-font {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    backdrop-filter: blur(14px);
+    background: rgba(246, 247, 251, 0.86);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .nav-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface-subtle);
+    padding: 4px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .nav-link {
+    text-decoration: none;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: 999px;
+    transition: all 0.18s ease;
+  }
+
+  .nav-link:hover {
+    color: var(--ink);
+  }
+
+  .nav-link.active {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 32px 24px 72px;
+  }
+
+  .hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .hero h1 {
+    margin: 0 0 6px;
+    font-size: clamp(26px, 3.6vw, 36px);
+    font-weight: 700;
+  }
+
+  .hero p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+    max-width: 660px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
+    padding: 24px;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 16px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.16s ease;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--surface-subtle);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .btn-ghost:hover {
+    color: var(--ink);
+    background: var(--surface-subtle);
+  }
+
+  .pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .status-banner {
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    font-size: 14px;
+  }
+
+  .status-banner.ok {
+    background: var(--ok-soft);
+    border-color: #a7f3d0;
+    color: #065f46;
+  }
+
+  .status-banner.warn {
+    background: var(--warn-soft);
+    border-color: #fde68a;
+    color: #92400e;
+  }
+
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .titles-editor {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+      padding: 16px;
+      background: var(--surface-subtle);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+    }
+
+    .titles-editor[hidden] {
+      display: none;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .titles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .title-card {
+      position: relative;
+      text-align: left;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 136px;
+    }
+
+    .title-card:hover {
+      border-color: #c7d2fe;
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .title-card.picked {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .title-card.revealed-hit {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+    }
+
+    .title-card.revealed-miss {
+      opacity: 0.62;
+      background: var(--surface-subtle);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .cat-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--muted);
+    }
+
+    .rank-chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--ok);
+      color: #fff;
+    }
+
+    .pick-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .show-name {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .show-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">26</span>
+        <span>Draw &amp; Mini-Games</span>
+      </a>
+      <nav class="nav-pills" aria-label="Primary navigation">
+        <a class="nav-link" href="index.html">Roster Draw</a>
+        <a class="nav-link active" href="guess-tfo-hit.html">1. Guess TFO Hit</a>
+        <a class="nav-link" href="spot-broken-page.html">2. Spot Broken Page</a>
+        <a class="nav-link" href="triage-slack-pings.html">3. Triage Slack Pings</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Mini-Game 01 · Top 5 Trivia</div>
+        <h1 id="boardHeading">Guess the TFO Hit</h1>
+        <p id="boardSubtitle">Before revealing Slide 4 ("Top 5 séries" &amp; "Top 5 films"), have the room vote on which 5 titles actually made the Top 5 in Canada.</p>
+      </div>
+      <div class="pill-badge" id="picksCounter">0 / 5 Picks Selected</div>
+    </section>
+
+    <section class="card">
+      <div class="toolbar-row">
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" id="revealBtn" type="button">Reveal Official Top 5</button>
+          <button class="btn btn-secondary" id="resetBtn" type="button">Reset Round</button>
+        </div>
+        <button class="btn btn-ghost" id="toggleEditBtn" type="button">Edit Slide Labels</button>
+      </div>
+
+      <div class="titles-editor" id="titlesEditor" hidden>
+        <div class="field">
+          <label for="headingInput">Slide Title</label>
+          <input id="headingInput" type="text" value="Guess the TFO Hit" />
+        </div>
+        <div class="field">
+          <label for="subtitleInput">Slide Prompt / Context</label>
+          <input id="subtitleInput" type="text" value='Before revealing Slide 4 ("Top 5 séries" &amp; "Top 5 films"), have the room vote on which 5 titles actually made the Top 5 in Canada.' />
+        </div>
+      </div>
+
+      <div class="titles-grid" id="titlesGrid"></div>
+
+      <div class="status-banner" id="resultBanner">
+        Click up to <strong>5 titles</strong> your group thinks made the Canadian Top 5, then press <strong>Reveal Official Top 5</strong>.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CANDIDATES = [
+      { id: "lea", title: "La vie compliquée de Léa Olivier", category: "Série", isTop5: true, rank: "#1", note: "Flagship teen drama hit on TFO &amp; ONFR." },
+      { id: "bus", title: "Le bus magique", category: "Série jeunesse", isTop5: true, rank: "#2", note: "Classic animated field-trip staple with perennial views." },
+      { id: "cruising", title: "Cruising Bar 2", category: "Film", isTop5: true, rank: "#3", note: "High-demand Quebec/Franco-Canadian comedy pick." },
+      { id: "french-kiss", title: "French Kiss", category: "Film", isTop5: true, rank: "#4", note: "Strong romantic comedy performer in the catalogue." },
+      { id: "les-parent", title: "Les Parent", category: "Série", isTop5: true, rank: "#5", note: "Crowd-pleasing family sitcom that rounds out the 5." },
+      { id: "minuit-soir", title: "Minuit le soir", category: "Série (Decoy)", isTop5: false, rank: null, note: "Great cult series, but missed this Top 5 cut." },
+      { id: "hiver-79", title: "L'hiver de 79", category: "Film (Decoy)", isTop5: false, rank: null, note: "Included as a decoy—strong story, outside Top 5." },
+      { id: "labo-2050", title: "Labo 2050", category: "Série jeunesse (Decoy)", isTop5: false, rank: null, note: "Decoy title—mid-tier streaming placement." },
+      { id: "nuit-toronto", title: "Une nuit à Toronto", category: "Film (Decoy)", isTop5: false, rank: null, note: "Decoy title—lower engagement than the Top 5." },
+      { id: "atelier-bistro", title: "L'atelier du bistro", category: "Variétés (Decoy)", isTop5: false, rank: null, note: "Decoy title—niche audience outside Top 5." }
+    ];
+
+    const MAX_PICKS = 5;
+    let selectedIds = new Set();
+    let revealed = false;
+
+    const gridEl = document.getElementById("titlesGrid");
+    const counterEl = document.getElementById("picksCounter");
+    const bannerEl = document.getElementById("resultBanner");
+    const revealBtn = document.getElementById("revealBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const toggleEditBtn = document.getElementById("toggleEditBtn");
+    const editorEl = document.getElementById("titlesEditor");
+    const headingInput = document.getElementById("headingInput");
+    const subtitleInput = document.getElementById("subtitleInput");
+
+    function render() {
+      counterEl.textContent = `${selectedIds.size} / ${MAX_PICKS} Picks Selected`;
+      gridEl.innerHTML = "";
+
+      CANDIDATES.forEach((item) => {
+        const isPicked = selectedIds.has(item.id);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "title-card";
+
+        if (revealed) {
+          card.classList.add(item.isTop5 ? "revealed-hit" : "revealed-miss");
+        } else if (isPicked) {
+          card.classList.add("picked");
+        }
+
+        const rightBadge = revealed && item.isTop5
+          ? `<span class="rank-chip">${item.rank} Hit</span>`
+          : (!revealed && isPicked ? `<span class="pick-chip">Picked</span>` : "");
+
+        card.innerHTML = `
+          <div>
+            <div class="card-top">
+              <span class="cat-tag">${item.category}</span>
+              ${rightBadge}
+            </div>
+            <div class="show-name">${item.title}</div>
+          </div>
+          <div class="show-note">${revealed ? item.note : (isPicked ? "Selected by the room" : "Click to vote")}</div>
+        `;
+
+        card.addEventListener("click", () => {
+          if (revealed) return;
+          if (selectedIds.has(item.id)) {
+            selectedIds.delete(item.id);
+          } else {
+            if (selectedIds.size >= MAX_PICKS) {
+              bannerEl.className = "status-banner warn";
+              bannerEl.innerHTML = `You already selected <strong>${MAX_PICKS}</strong> titles. Unselect one or press <strong>Reveal Official Top 5</strong>.`;
+              return;
+            }
+            selectedIds.add(item.id);
+          }
+          bannerEl.className = "status-banner";
+          bannerEl.innerHTML = `Selected <strong>${selectedIds.size}</strong> of <strong>${MAX_PICKS}</strong> titles.`;
+          render();
+        });
+
+        gridEl.appendChild(card);
+      });
+    }
+
+    revealBtn.addEventListener("click", () => {
+      revealed = true;
+      const hits = CANDIDATES.filter((c) => c.isTop5 && selectedIds.has(c.id)).length;
+      bannerEl.className = "status-banner ok";
+      bannerEl.innerHTML = `Official Top 5 revealed: your group nailed <strong>${hits} / ${MAX_PICKS}</strong> hits!`;
+      render();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      selectedIds.clear();
+      revealed = false;
+      bannerEl.className = "status-banner";
+      bannerEl.innerHTML = `Click up to <strong>5 titles</strong> your group thinks made the Canadian Top 5, then press <strong>Reveal Official Top 5</strong>.`;
+      render();
+    });
+
+    toggleEditBtn.addEventListener("click", () => {
+      editorEl.hidden = !editorEl.hidden;
+    });
+
+    headingInput.addEventListener("input", () => {
+      document.getElementById("boardHeading").textContent = headingInput.value || "Guess the TFO Hit";
+    });
+
+    subtitleInput.addEventListener("input", () => {
+      document.getElementById("boardSubtitle").textContent = subtitleInput.value;
+    });
+
+    render();
+  </script>
+</body>
+</html>
