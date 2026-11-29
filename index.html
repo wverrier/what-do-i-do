@@ -135,16 +135,23 @@
             </div>
 
             <!-- Segmented Pill Navigation -->
-            <nav class="flex items-center p-1 rounded-full bg-slate-100/90 border border-slate-200/70" aria-label="Primary Tabs">
-                <button id="nav-tab-draw" onclick="switchView('draw')" 
-                        class="px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-white text-slate-900 shadow-xs">
+            <nav class="flex flex-wrap items-center gap-1 p-1 rounded-full bg-slate-100/90 border border-slate-200/70" aria-label="Primary Navigation">
+                <a id="nav-tab-draw" href="index.html"
+                   class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-white text-slate-900 shadow-xs">
                     Participant Draw
-                </button>
-                <button id="nav-tab-game" onclick="switchView('game')" 
-                        class="px-4 py-1.5 rounded-full text-sm font-medium transition-all text-slate-500 hover:text-slate-900 flex items-center gap-1.5">
-                    <span>Mini-Game</span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
-                </button>
+                </a>
+                <a href="guess-tfo-hit.html"
+                   class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+                    1. Guess TFO Hit
+                </a>
+                <a href="spot-broken-page.html"
+                   class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+                    2. Spot Broken Page
+                </a>
+                <a href="triage-slack-pings.html"
+                   class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+                    3. Triage Slack Pings
+                </a>
             </nav>
 
             <!-- Right Utility Controls (Audio Toggle) -->
@@ -543,353 +550,366 @@
 
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
                 <defs>
-                    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+                    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stop-color="${theme.bg1}"/>
                         <stop offset="100%" stop-color="${theme.bg2}"/>
                     </linearGradient>
                 </defs>
-                <rect width="240" height="240" fill="url(#grad)"/>
-                <circle cx="120" cy="96" r="34" fill="${theme.fg}" opacity="0.14"/>
-                <path d="M62 215 C62 168, 178 168, 178 215" fill="${theme.fg}" opacity="0.14"/>
-                <text x="120" y="132" font-family="Inter, -apple-system, sans-serif" font-weight="600" font-size="56" letter-spacing="-1" fill="${theme.fg}" text-anchor="middle">${initials}</text>
+                <rect width="240" height="240" fill="url(#g)"/>
+                <circle cx="120" cy="120" r="76" fill="#ffffff" fill-opacity="0.35"/>
+                <text x="120" y="136" text-anchor="middle" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="64" font-weight="700" fill="${theme.fg}" letter-spacing="-2">${initials}</text>
             </svg>`;
-            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+            return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
         }
 
         /* =====================================================================
-           3. STATE & LOCALSTORAGE PERSISTENCE
+           3. STATE & PERSISTENCE
            ===================================================================== */
-        const STORAGE_KEY = 'studio_roster_draw_2026_v1';
-        let participants = [];
-        let selectionHistory = []; // Array of participant IDs in order drawn
-        let isSweeping = false;
-        let highlightedId = null;
-        let pendingPhotoDataUrl = null;
+        const STORAGE_KEY = 'roster_studio_2026_v1';
 
-        const SAMPLE_ROSTER = [
-            { name: 'Maya Lin', theme: 0 },
-            { name: 'Liam Vance', theme: 1 },
-            { name: 'Sofia Patel', theme: 2 },
-            { name: 'Noah Brooks', theme: 3 },
-            { name: 'Elena Rostova', theme: 5 },
-            { name: 'Marcus Chen', theme: 4 },
-            { name: 'Chloe Bennett', theme: 0 },
-            { name: 'Lucas Meyer', theme: 1 }
+        const SAMPLE_PARTICIPANTS = [
+            { id: 'p-1', name: 'Maya Lin', customImage: null },
+            { id: 'p-2', name: 'Liam Vance', customImage: null },
+            { id: 'p-3', name: 'Elena Rostova', customImage: null },
+            { id: 'p-4', name: 'Mateo Silva', customImage: null },
+            { id: 'p-5', name: 'Chloe Dubois', customImage: null },
+            { id: 'p-6', name: 'Kenji Sato', customImage: null },
+            { id: 'p-7', name: 'Amara Okafor', customImage: null },
+            { id: 'p-8', name: 'Noah Bennett', customImage: null },
+            { id: 'p-9', name: 'Sofia Rossi', customImage: null },
+            { id: 'p-10', name: 'Lucas Weber', customImage: null }
         ];
 
-        function initApp() {
-            try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    if (Array.isArray(parsed.participants)) {
-                        participants = parsed.participants;
-                        selectionHistory = Array.isArray(parsed.selectionHistory) ? parsed.selectionHistory : [];
-                        renderAll();
-                        return;
-                    }
-                }
-            } catch (e) {
-                console.warn('Failed to load state:', e);
-            }
-            loadSampleRoster();
-        }
+        let state = {
+            participants: [],
+            selectedIds: [], // Ordered list of selected participant IDs
+            isSpinning: false,
+            highlightedId: null,
+            lastWinnerId: null,
+            activeView: 'draw', // 'draw' | 'game'
+            draftPhotoDataUrl: null
+        };
 
         function saveState() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                    participants,
-                    selectionHistory
-                }));
-            } catch (e) {
-                console.warn('Storage limit reached:', e);
+                const payload = {
+                    participants: state.participants,
+                    selectedIds: state.selectedIds
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {
+                console.warn('Could not save state to localStorage:', err);
             }
         }
 
-        function loadSampleRoster() {
-            if (isSweeping) return;
-            participants = SAMPLE_ROSTER.map((person, idx) => ({
-                id: 'p_' + Date.now() + '_' + idx,
-                name: person.name,
-                image: generateModernAvatar(person.name, person.theme),
-                theme: person.theme,
-                selected: false
-            }));
-            selectionHistory = [];
-            highlightedId = null;
-            saveState();
-            renderAll();
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.participants)) {
+                        state.participants = parsed.participants;
+                        state.selectedIds = Array.isArray(parsed.selectedIds) ? parsed.selectedIds : [];
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('Error loading saved roster:', err);
+            }
+            state.participants = JSON.parse(JSON.stringify(SAMPLE_PARTICIPANTS));
+            state.selectedIds = [];
+        }
+
+        function getParticipantImage(participant, index = 0) {
+            return participant.customImage || generateModernAvatar(participant.name, index);
+        }
+
+        function getEligibleParticipants() {
+            const selectedSet = new Set(state.selectedIds);
+            return state.participants.filter(p => !selectedSet.has(p.id));
         }
 
         /* =====================================================================
-           4. RENDERING (SQUARE GRID, HISTORY & DRAWER LIST)
+           4. VIEW NAVIGATION (UPDATED TO LINK DEDICATED MINI-GAME PAGES)
            ===================================================================== */
-        function renderAll() {
-            renderGrid();
-            renderDrawerList();
-            renderHistory();
-            updateStatusUI();
-        }
-
-        function updateStatusUI() {
-            const total = participants.length;
-            const remaining = participants.filter(p => !p.selected).length;
-
-            document.getElementById('remaining-count').textContent = remaining;
-            document.getElementById('total-count').textContent = total;
-            document.getElementById('drawer-count').textContent = total;
-
-            const drawBtn = document.getElementById('btn-draw');
-            const resetBtn = document.getElementById('btn-reset-draw');
-            const allBanner = document.getElementById('all-selected-banner');
-            const badgeText = document.getElementById('status-badge-text');
-
-            drawBtn.disabled = isSweeping || remaining === 0;
-            resetBtn.disabled = isSweeping || selectionHistory.length === 0;
-
-            if (total > 0 && remaining === 0) {
-                allBanner.classList.remove('hidden');
-                badgeText.textContent = 'All participants selected';
-            } else {
-                allBanner.classList.add('hidden');
-                badgeText.textContent = isSweeping ? 'Selecting participant...' : 'Ready for selection';
+        function switchView(viewName) {
+            if (viewName === 'game') {
+                window.location.href = 'guess-tfo-hit.html';
+                return;
             }
+            if (state.isSpinning) return;
+            state.activeView = 'draw';
+
+            const drawView = document.getElementById('view-draw');
+            const gameView = document.getElementById('view-game');
+            const tabDraw = document.getElementById('nav-tab-draw');
+            const tabGame = document.getElementById('nav-tab-game');
+
+            drawView.classList.remove('hidden');
+            gameView.classList.add('hidden');
+            tabDraw.className = 'px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-white text-slate-900 shadow-xs';
+            tabGame.className = 'px-4 py-1.5 rounded-full text-sm font-medium transition-all text-slate-500 hover:text-slate-900 flex items-center gap-1.5';
         }
 
+        /* =====================================================================
+           5. RENDERING SQUARE PARTICIPANT GRID & STATUS
+           ===================================================================== */
         function renderGrid() {
             const grid = document.getElementById('participant-grid');
             const emptyState = document.getElementById('empty-state');
+            const allSelectedBanner = document.getElementById('all-selected-banner');
+            const historySection = document.getElementById('history-section');
 
-            if (participants.length === 0) {
+            const total = state.participants.length;
+            const selectedSet = new Set(state.selectedIds);
+            const remaining = total - state.selectedIds.length;
+
+            document.getElementById('total-count').textContent = total;
+            document.getElementById('remaining-count').textContent = remaining;
+
+            const drawBtn = document.getElementById('btn-draw');
+            const resetBtn = document.getElementById('btn-reset-draw');
+            const statusBadge = document.getElementById('status-badge-text');
+
+            resetBtn.disabled = state.isSpinning || state.selectedIds.length === 0;
+            drawBtn.disabled = state.isSpinning || remaining === 0;
+
+            if (state.isSpinning) {
+                statusBadge.textContent = 'Selecting participant…';
+            } else if (total === 0) {
+                statusBadge.textContent = 'Roster empty';
+            } else if (remaining === 0) {
+                statusBadge.textContent = 'All selected';
+            } else {
+                statusBadge.textContent = `${remaining} eligible`;
+            }
+
+            if (total === 0) {
                 grid.innerHTML = '';
                 emptyState.classList.remove('hidden');
+                allSelectedBanner.classList.add('hidden');
+                historySection.classList.add('hidden');
                 return;
             }
-            emptyState.classList.add('hidden');
 
-            grid.innerHTML = participants.map((person, idx) => {
-                const isHighlighted = person.id === highlightedId;
-                const isSelected = person.selected;
-                const pickOrder = selectionHistory.indexOf(person.id) + 1;
+            emptyState.classList.add('hidden');
+            historySection.classList.remove('hidden');
+
+            if (remaining === 0 && !state.isSpinning) {
+                allSelectedBanner.classList.remove('hidden');
+            } else {
+                allSelectedBanner.classList.add('hidden');
+            }
+
+            grid.innerHTML = state.participants.map((p, idx) => {
+                const isSelected = selectedSet.has(p.id);
+                const isHighlighted = state.highlightedId === p.id;
+                const selectionIndex = state.selectedIds.indexOf(p.id);
+                const imgSrc = getParticipantImage(p, idx);
+
+                let stateClasses = 'bg-white border-slate-200/90 shadow-soft';
+                if (isSelected) {
+                    stateClasses += ' is-selected border-slate-200/70';
+                }
+                if (isHighlighted) {
+                    stateClasses += ' is-highlighted';
+                }
 
                 return `
-                <div id="tile-${person.id}"
-                     onclick="toggleParticipantStatus('${person.id}')"
-                     title="${isSelected ? 'Click to restore participant' : 'Click to manually mark as selected'}"
-                     class="participant-card group relative aspect-square rounded-2xl bg-white border border-slate-200/90 shadow-soft overflow-hidden cursor-pointer select-none ${isHighlighted ? 'is-highlighted' : ''} ${isSelected ? 'is-selected' : ''}">
-                    
-                    <!-- Soft Indigo Highlight Overlay during sweep -->
-                    <div class="spotlight-tint opacity-0 transition-opacity duration-150 absolute inset-0 bg-indigo-500/10 pointer-events-none z-10"></div>
+                    <div id="card-${p.id}" 
+                         class="participant-card group relative aspect-square rounded-2xl border overflow-hidden select-none ${stateClasses}">
+                        
+                        <!-- Personalized Square Portrait -->
+                        <img src="${imgSrc}" 
+                             alt="${escapeHtml(p.name)}" 
+                             class="w-full h-full object-cover object-center transition-transform duration-300 ${!isSelected ? 'group-hover:scale-[1.03]' : ''}">
 
-                    <!-- Portrait Image -->
-                    <img src="${person.image}" alt="${escapeHtml(person.name)}"
-                         onerror="this.src='${generateModernAvatar(person.name, person.theme || idx)}'"
-                         class="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]">
+                        <!-- Subtle Spotlight Tint Overlay -->
+                        <div class="spotlight-tint opacity-0 transition-opacity duration-150 absolute inset-0 bg-indigo-500/10 pointer-events-none"></div>
 
-                    <!-- Selected Badge (Top Right) -->
-                    ${isSelected ? `
-                        <div class="absolute top-3 right-3 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-900/85 backdrop-blur-md text-white text-[11px] font-medium shadow-xs">
-                            <svg class="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                            </svg>
-                            <span>Selected${pickOrder > 0 ? ` #${pickOrder}` : ''}</span>
+                        <!-- Top Status Badge: Selected Order or Active Spotlight -->
+                        ${isSelected ? `
+                            <div class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-slate-900/75 backdrop-blur-xs text-[11px] font-medium text-white tracking-tight">
+                                #${selectionIndex + 1} Selected
+                            </div>
+                        ` : `
+                            <div class="spotlight-tint opacity-0 transition-opacity duration-150 absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-indigo-600 text-[11px] font-semibold text-white shadow-xs">
+                                Spotlight
+                            </div>
+                        `}
+
+                        <!-- Bottom Glass Name Label -->
+                        <div class="absolute inset-x-0 bottom-0 p-3 pt-8 bg-gradient-to-t from-slate-950/75 via-slate-950/35 to-transparent flex items-end">
+                            <span class="text-white font-medium text-sm leading-snug truncate drop-shadow-2xs">
+                                ${escapeHtml(p.name)}
+                            </span>
                         </div>
-                    ` : ''}
-
-                    <!-- Bottom Glass Nameplate -->
-                    <div class="absolute inset-x-0 bottom-0 z-20 p-3 bg-gradient-to-t from-slate-950/80 via-slate-950/40 to-transparent pt-8">
-                        <p class="text-white font-medium text-sm sm:text-[15px] tracking-tight truncate">
-                            ${escapeHtml(person.name)}
-                        </p>
                     </div>
-                </div>
                 `;
             }).join('');
+
+            renderSelectionHistory();
         }
 
-        function renderDrawerList() {
-            const list = document.getElementById('drawer-roster-list');
-            if (participants.length === 0) {
-                list.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">No participants added yet.</p>`;
+        function updateHighlightOnly(newId) {
+            if (state.highlightedId) {
+                const prevEl = document.getElementById(`card-${state.highlightedId}`);
+                if (prevEl) prevEl.classList.remove('is-highlighted');
+            }
+            state.highlightedId = newId;
+            if (newId) {
+                const nextEl = document.getElementById(`card-${newId}`);
+                if (nextEl) {
+                    nextEl.classList.add('is-highlighted');
+                    nextEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+        }
+
+        function renderSelectionHistory() {
+            const listEl = document.getElementById('selection-history-list');
+            const pillEl = document.getElementById('history-count-pill');
+            pillEl.textContent = state.selectedIds.length;
+
+            if (state.selectedIds.length === 0) {
+                listEl.innerHTML = `<span class="text-xs text-slate-400">No one selected yet</span>`;
                 return;
             }
 
-            list.innerHTML = participants.map(person => `
-                <div class="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-colors">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <img src="${person.image}" alt="${escapeHtml(person.name)}" 
-                             class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0 ${person.selected ? 'grayscale opacity-50' : ''}">
-                        <div class="min-w-0">
-                            <p class="text-sm font-medium text-slate-900 truncate ${person.selected ? 'line-through text-slate-400' : ''}">
-                                ${escapeHtml(person.name)}
-                            </p>
-                            <p class="text-[11px] ${person.selected ? 'text-slate-400' : 'text-emerald-600 font-medium'}">
-                                ${person.selected ? 'Selected' : 'Eligible'}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button onclick="editParticipant('${person.id}')" title="Edit" 
-                                class="p-2 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-white transition-colors cursor-pointer">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                            </svg>
-                        </button>
-                        <button onclick="removeParticipant('${person.id}')" title="Remove" 
-                                class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white transition-colors cursor-pointer">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function renderHistory() {
-            const container = document.getElementById('selection-history-list');
-            const countPill = document.getElementById('history-count-pill');
-            countPill.textContent = selectionHistory.length;
-
-            if (selectionHistory.length === 0) {
-                container.innerHTML = `<span class="text-xs text-slate-400">No one selected yet</span>`;
-                return;
-            }
-
-            container.innerHTML = selectionHistory.map((id, idx) => {
-                const person = participants.find(p => p.id === id);
-                if (!person) return '';
+            const mapById = new Map(state.participants.map((p, idx) => [p.id, { ...p, idx }]));
+            listEl.innerHTML = state.selectedIds.map((id, orderIdx) => {
+                const item = mapById.get(id);
+                if (!item) return '';
                 return `
-                    <div class="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-white border border-slate-200/90 shadow-2xs text-xs">
-                        <span class="w-4 h-4 rounded-full bg-slate-100 text-slate-600 font-semibold text-[10px] flex items-center justify-center">${idx + 1}</span>
-                        <img src="${person.image}" class="w-4 h-4 rounded-full object-cover">
-                        <span class="font-medium text-slate-700">${escapeHtml(person.name)}</span>
+                    <div class="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full bg-white border border-slate-200/80 text-xs text-slate-600 shadow-2xs">
+                        <span class="w-4 h-4 rounded-full bg-slate-100 text-slate-700 font-semibold text-[10px] flex items-center justify-center">${orderIdx + 1}</span>
+                        <img src="${getParticipantImage(item, item.idx)}" alt="" class="w-4 h-4 rounded-full object-cover grayscale">
+                        <span class="font-medium text-slate-700">${escapeHtml(item.name)}</span>
                     </div>
                 `;
             }).join('');
         }
 
         /* =====================================================================
-           5. SMOOTH SELECTION SWEEP & BIG-SCREEN REVEAL
+           6. SMOOTH SPOTLIGHT SWEEP & DECELERATION RANDOMIZER
            ===================================================================== */
         function startSelectionSweep() {
-            if (isSweeping) return;
+            if (state.isSpinning) return;
 
-            const eligible = participants.filter(p => !p.selected);
-            if (eligible.length === 0) return;
+            const eligible = getEligibleParticipants();
+            if (eligible.length === 0) {
+                renderGrid();
+                return;
+            }
 
-            closeSpotlightModal(false);
             ensureAudioContext();
-            isSweeping = true;
-            updateStatusUI();
+            state.isSpinning = true;
+            state.lastWinnerId = null;
+            renderGrid();
 
-            // Fairly select the winner from eligible participants only
-            const winner = eligible[Math.floor(Math.random() * eligible.length)];
+            // Pick final winner uniformly from eligible (never previously selected)
+            const winnerIndex = Math.floor(Math.random() * eligible.length);
+            const winner = eligible[winnerIndex];
 
-            // Build smooth sweep path across eligible tiles
-            const totalSteps = eligible.length === 1 
-                ? Math.max(10, participants.length * 2) 
-                : Math.floor(Math.random() * 8) + 22; // 22 to 29 smooth hops
+            // Build a smooth sweep sequence across eligible cards that lands cleanly on `winner`
+            const minSteps = Math.max(eligible.length * 2, 14);
+            const extraSteps = Math.floor(Math.random() * eligible.length);
+            const totalSteps = minSteps + extraSteps;
 
-            const sweepPool = eligible.length > 1 ? eligible : participants;
-            const path = [];
-            let prevId = highlightedId;
-
-            for (let i = 0; i < totalSteps - 1; i++) {
-                let candidates = sweepPool.filter(p => p.id !== prevId);
-                if (candidates.length === 0) candidates = sweepPool;
-                const next = candidates[Math.floor(Math.random() * candidates.length)];
-                path.push(next.id);
-                prevId = next.id;
+            let startIdx = 0;
+            if (state.highlightedId) {
+                const currentPos = eligible.findIndex(p => p.id === state.highlightedId);
+                if (currentPos !== -1) startIdx = (currentPos + 1) % eligible.length;
             }
 
-            // Avoid landing on winner right before final step when multiple choices exist
-            if (sweepPool.length > 1 && path[path.length - 1] === winner.id) {
-                const alternative = sweepPool.find(p => p.id !== winner.id);
-                if (alternative) path[path.length - 1] = alternative.id;
+            const sequence = [];
+            for (let step = 0; step < totalSteps; step++) {
+                const p = eligible[(startIdx + step) % eligible.length];
+                sequence.push(p.id);
             }
-            path.push(winner.id);
+            // Guarantee final stop is the chosen winner
+            if (sequence[sequence.length - 1] !== winner.id) {
+                sequence.push(winner.id);
+            }
 
-            let step = 0;
+            let currentStep = 0;
 
             function stepSweep() {
-                const targetId = path[step];
-                setHighlightedTile(targetId);
+                const currentId = sequence[currentStep];
+                updateHighlightOnly(currentId);
 
-                const progress = step / path.length;
-                playSoftTick(420 + Math.round(progress * 240));
+                const progress = currentStep / Math.max(sequence.length - 1, 1);
+                // Soft pitch curve that settles gently at the end
+                const tickFreq = 440 + Math.sin(progress * Math.PI) * 160 - progress * 70;
+                playSoftTick(tickFreq);
 
-                step++;
+                currentStep++;
 
-                if (step < path.length) {
-                    // Cubic ease-out deceleration: fast glide (~48ms) slowing smoothly to ~380ms
-                    const delay = Math.round(48 + Math.pow(progress, 2.8) * 340);
-                    setTimeout(stepSweep, delay);
+                if (currentStep < sequence.length) {
+                    // Ease-out cubic delay: starts brisk (~55ms) and smoothly slows to ~340ms
+                    const eased = Math.pow(progress, 2.6);
+                    const nextDelay = Math.round(55 + eased * 285);
+                    setTimeout(stepSweep, nextDelay);
                 } else {
-                    setTimeout(() => completeSelection(winner), 340);
+                    // Settled on winner
+                    setTimeout(() => {
+                        finalizeSelection(winner);
+                    }, 260);
                 }
             }
 
             stepSweep();
         }
 
-        function setHighlightedTile(id) {
-            if (highlightedId) {
-                const oldTile = document.getElementById(`tile-${highlightedId}`);
-                if (oldTile) oldTile.classList.remove('is-highlighted');
+        function finalizeSelection(winner) {
+            if (!state.selectedIds.includes(winner.id)) {
+                state.selectedIds.push(winner.id);
             }
-            highlightedId = id;
-            const newTile = document.getElementById(`tile-${id}`);
-            if (newTile) newTile.classList.add('is-highlighted');
-        }
-
-        function completeSelection(winner) {
-            isSweeping = false;
-
-            const person = participants.find(p => p.id === winner.id);
-            if (person) {
-                person.selected = true;
-                if (!selectionHistory.includes(person.id)) {
-                    selectionHistory.push(person.id);
-                }
-            }
-
+            state.lastWinnerId = winner.id;
+            state.isSpinning = false;
             saveState();
-            renderAll();
+
             playRevealChime();
-            openSpotlightModal(person);
+            renderGrid();
+            openSpotlightModal(winner, state.selectedIds.length);
         }
 
-        function openSpotlightModal(person) {
-            if (!person) return;
+        function resetSelections() {
+            if (state.isSpinning) return;
+            state.selectedIds = [];
+            state.highlightedId = null;
+            state.lastWinnerId = null;
+            saveState();
+            closeSpotlightModal();
+            renderGrid();
+            playSoftTick(540);
+        }
+
+        /* =====================================================================
+           7. BIG-SCREEN SPOTLIGHT MODAL ("?" DRAWS NEXT EXCLUDING PREVIOUS)
+           ===================================================================== */
+        function openSpotlightModal(participant, selectionNumber) {
+            const pIndex = state.participants.findIndex(p => p.id === participant.id);
             const modal = document.getElementById('spotlight-modal');
             const card = document.getElementById('spotlight-card');
-            const img = document.getElementById('modal-winner-image');
-            const name = document.getElementById('modal-winner-name');
-            const pill = document.getElementById('modal-selection-pill');
+
+            document.getElementById('modal-selection-pill').textContent = `Selection #${selectionNumber}`;
+            document.getElementById('modal-winner-image').src = getParticipantImage(participant, pIndex);
+            document.getElementById('modal-winner-name').textContent = participant.name;
+
             const nextBtn = document.getElementById('modal-btn-next');
-
-            const orderNum = selectionHistory.indexOf(person.id) + 1;
-            pill.textContent = `Selection #${orderNum}`;
-            img.src = person.image;
-            name.textContent = person.name;
-
-            const remaining = participants.filter(p => !p.selected).length;
-            if (remaining === 0) {
+            const remainingAfterThis = state.participants.length - state.selectedIds.length;
+            if (remainingAfterThis <= 0) {
                 nextBtn.disabled = true;
-                nextBtn.classList.add('opacity-50', 'pointer-events-none');
-                nextBtn.innerHTML = `<span>All Selected</span>`;
+                nextBtn.classList.add('opacity-40', 'pointer-events-none');
+                nextBtn.querySelector('span').textContent = 'No Participants Left';
             } else {
                 nextBtn.disabled = false;
-                nextBtn.classList.remove('opacity-50', 'pointer-events-none');
-                nextBtn.innerHTML = `
-                    <span>Draw Next</span>
-                    <kbd class="px-1.5 py-0.5 text-[11px] font-sans font-medium bg-indigo-500/80 text-indigo-50 rounded">?</kbd>
-                `;
+                nextBtn.classList.remove('opacity-40', 'pointer-events-none');
+                nextBtn.querySelector('span').textContent = 'Draw Next';
             }
 
-            // Re-trigger clean fade/scale entrance
+            // Re-trigger reveal animation cleanly
             card.classList.remove('animate-reveal');
             void card.offsetWidth;
             card.classList.add('animate-reveal');
@@ -897,217 +917,31 @@
             modal.classList.remove('hidden');
         }
 
-        function closeSpotlightModal(playSound = true) {
-            const modal = document.getElementById('spotlight-modal');
-            if (!modal.classList.contains('hidden')) {
-                modal.classList.add('hidden');
-                if (playSound) playSoftTick(360);
-            }
+        function closeSpotlightModal() {
+            document.getElementById('spotlight-modal').classList.add('hidden');
         }
 
         function drawNextFromModal() {
-            const remaining = participants.filter(p => !p.selected).length;
-            if (remaining === 0) {
-                closeSpotlightModal(false);
-                return;
-            }
-            startSelectionSweep();
+            if (state.isSpinning) return;
+            const eligible = getEligibleParticipants();
+            if (eligible.length === 0) return;
+
+            closeSpotlightModal();
+            setTimeout(() => {
+                startSelectionSweep();
+            }, 140);
         }
 
         /* =====================================================================
-           6. ROSTER CRUD, PHOTO COMPRESSION & RESET CONTROLS
+           8. ROSTER DRAWER & PHOTO UPLOAD MANAGEMENT
            ===================================================================== */
-        function handlePhotoSelect(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = new Image();
-                img.onload = function() {
-                    const canvas = document.createElement('canvas');
-                    const maxSize = 480;
-                    let w = img.width;
-                    let h = img.height;
-                    if (w > h) {
-                        if (w > maxSize) { h = Math.round(h * maxSize / w); w = maxSize; }
-                    } else {
-                        if (h > maxSize) { w = Math.round(w * maxSize / h); h = maxSize; }
-                    }
-                    canvas.width = w;
-                    canvas.height = h;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, w, h);
-
-                    pendingPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.86);
-                    updatePhotoPreview(pendingPhotoDataUrl);
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function updatePhotoPreview(src) {
-            const preview = document.getElementById('form-image-preview');
-            const placeholder = document.getElementById('form-image-placeholder');
-            const removeBtn = document.getElementById('btn-remove-photo');
-            const helper = document.getElementById('photo-helper-text');
-
-            if (src) {
-                preview.src = src;
-                preview.classList.remove('hidden');
-                placeholder.classList.add('hidden');
-                removeBtn.classList.remove('hidden');
-                helper.classList.add('hidden');
-            } else {
-                preview.src = '';
-                preview.classList.add('hidden');
-                placeholder.classList.remove('hidden');
-                removeBtn.classList.add('hidden');
-                helper.classList.remove('hidden');
-            }
-        }
-
-        function clearFormPhoto() {
-            pendingPhotoDataUrl = null;
-            document.getElementById('form-image-input').value = '';
-            updatePhotoPreview(null);
-        }
-
-        function handleFormSubmit(event) {
-            event.preventDefault();
-            if (isSweeping) return;
-
-            const nameInput = document.getElementById('form-name-input');
-            const editId = document.getElementById('form-edit-id').value;
-            const name = nameInput.value.trim();
-            if (!name) return;
-
-            if (editId) {
-                const existing = participants.find(p => p.id === editId);
-                if (existing) {
-                    existing.name = name;
-                    if (pendingPhotoDataUrl) {
-                        existing.image = pendingPhotoDataUrl;
-                    }
-                }
-                resetForm();
-            } else {
-                const themeIdx = participants.length;
-                participants.push({
-                    id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                    name,
-                    image: pendingPhotoDataUrl || generateModernAvatar(name, themeIdx),
-                    theme: themeIdx,
-                    selected: false
-                });
-                nameInput.value = '';
-                clearFormPhoto();
-            }
-
-            playSoftTick(540);
-            saveState();
-            renderAll();
-        }
-
-        function editParticipant(id) {
-            if (isSweeping) return;
-            const person = participants.find(p => p.id === id);
-            if (!person) return;
-
-            document.getElementById('form-edit-id').value = person.id;
-            document.getElementById('form-name-input').value = person.name;
-            document.getElementById('form-heading').textContent = 'Edit Participant';
-            document.getElementById('form-submit-btn').textContent = 'Save Changes';
-            document.getElementById('btn-cancel-edit').classList.remove('hidden');
-
-            pendingPhotoDataUrl = null;
-            updatePhotoPreview(person.image);
-            document.getElementById('form-name-input').focus();
-        }
-
-        function resetForm() {
-            document.getElementById('form-edit-id').value = '';
-            document.getElementById('form-name-input').value = '';
-            document.getElementById('form-heading').textContent = 'New Participant';
-            document.getElementById('form-submit-btn').textContent = 'Add Participant';
-            document.getElementById('btn-cancel-edit').classList.add('hidden');
-            clearFormPhoto();
-        }
-
-        function removeParticipant(id) {
-            if (isSweeping) return;
-            participants = participants.filter(p => p.id !== id);
-            selectionHistory = selectionHistory.filter(itemId => itemId !== id);
-            if (highlightedId === id) highlightedId = null;
-            playSoftTick(320);
-            saveState();
-            renderAll();
-        }
-
-        function toggleParticipantStatus(id) {
-            if (isSweeping) return;
-            const person = participants.find(p => p.id === id);
-            if (!person) return;
-
-            person.selected = !person.selected;
-            if (person.selected) {
-                if (!selectionHistory.includes(person.id)) selectionHistory.push(person.id);
-            } else {
-                selectionHistory = selectionHistory.filter(itemId => itemId !== person.id);
-            }
-            playSoftTick(460);
-            saveState();
-            renderAll();
-        }
-
-        function resetSelections() {
-            if (isSweeping) return;
-            participants.forEach(p => p.selected = false);
-            selectionHistory = [];
-            highlightedId = null;
-            playSoftTick(600);
-            saveState();
-            renderAll();
-        }
-
-        function clearRoster() {
-            if (isSweeping) return;
-            participants = [];
-            selectionHistory = [];
-            highlightedId = null;
-            resetForm();
-            saveState();
-            renderAll();
-        }
-
-        /* =====================================================================
-           7. NAVIGATION, DRAWER & KEYBOARD SHORTCUTS
-           ===================================================================== */
-        function switchView(view) {
-            const drawView = document.getElementById('view-draw');
-            const gameView = document.getElementById('view-game');
-            const tabDraw = document.getElementById('nav-tab-draw');
-            const tabGame = document.getElementById('nav-tab-game');
-
-            playSoftTick(500);
-
-            if (view === 'draw') {
-                drawView.classList.remove('hidden');
-                gameView.classList.add('hidden');
-                tabDraw.className = 'px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-white text-slate-900 shadow-xs';
-                tabGame.className = 'px-4 py-1.5 rounded-full text-sm font-medium transition-all text-slate-500 hover:text-slate-900 flex items-center gap-1.5';
-            } else {
-                drawView.classList.add('hidden');
-                gameView.classList.remove('hidden');
-                tabGame.className = 'px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-white text-slate-900 shadow-xs flex items-center gap-1.5';
-                tabDraw.className = 'px-4 py-1.5 rounded-full text-sm font-medium transition-all text-slate-500 hover:text-slate-900';
-            }
-        }
-
         function openDrawer() {
+            if (state.isSpinning) return;
+            renderDrawerList();
             document.getElementById('roster-drawer').classList.remove('hidden');
-            playSoftTick(500);
+            setTimeout(() => {
+                document.getElementById('form-name-input').focus();
+            }, 80);
         }
 
         function closeDrawer() {
@@ -1115,40 +949,247 @@
             resetForm();
         }
 
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
+        function resetForm() {
+            document.getElementById('form-edit-id').value = '';
+            document.getElementById('form-name-input').value = '';
+            document.getElementById('form-image-input').value = '';
+            document.getElementById('form-heading').textContent = 'New Participant';
+            document.getElementById('form-submit-btn').textContent = 'Add Participant';
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
+            state.draftPhotoDataUrl = null;
+            updateFormPhotoPreview(null);
         }
 
-        // Keyboard Shortcuts: '?', 'Space', or 'Enter' to Draw / Draw Next; 'Escape' to close modal/drawer
-        document.addEventListener('keydown', (e) => {
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        function updateFormPhotoPreview(dataUrl) {
+            const img = document.getElementById('form-image-preview');
+            const placeholder = document.getElementById('form-image-placeholder');
+            const removeBtn = document.getElementById('btn-remove-photo');
+            const helper = document.getElementById('photo-helper-text');
 
-            const drawerOpen = !document.getElementById('roster-drawer').classList.contains('hidden');
-            const modalOpen = !document.getElementById('spotlight-modal').classList.contains('hidden');
-            const inDrawView = !document.getElementById('view-draw').classList.contains('hidden');
+            if (dataUrl) {
+                img.src = dataUrl;
+                img.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                removeBtn.classList.remove('hidden');
+                helper.textContent = 'Custom photo attached';
+            } else {
+                img.src = '';
+                img.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+                removeBtn.classList.add('hidden');
+                helper.textContent = 'Optional. Auto-generates an avatar if empty.';
+            }
+        }
 
-            if (e.key === 'Escape') {
-                if (modalOpen) closeSpotlightModal();
-                if (drawerOpen) closeDrawer();
+        function clearFormPhoto() {
+            state.draftPhotoDataUrl = null;
+            document.getElementById('form-image-input').value = '';
+            updateFormPhotoPreview(null);
+        }
+
+        // Compress & crop uploaded image to a clean square Data URL so localStorage stays light
+        function handlePhotoSelect(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const tempImg = new Image();
+                tempImg.onload = function() {
+                    const size = 320;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+
+                    // Center-crop to square
+                    const minSide = Math.min(tempImg.width, tempImg.height);
+                    const sx = (tempImg.width - minSide) / 2;
+                    const sy = (tempImg.height - minSide) / 2;
+
+                    ctx.drawImage(tempImg, sx, sy, minSide, minSide, 0, 0, size, size);
+                    const compressed = canvas.toDataURL('image/jpeg', 0.84);
+                    state.draftPhotoDataUrl = compressed;
+                    updateFormPhotoPreview(compressed);
+                };
+                tempImg.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('form-name-input');
+            const editIdInput = document.getElementById('form-edit-id');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            const editId = editIdInput.value;
+            if (editId) {
+                const target = state.participants.find(p => p.id === editId);
+                if (target) {
+                    target.name = name;
+                    target.customImage = state.draftPhotoDataUrl;
+                }
+            } else {
+                const newParticipant = {
+                    id: 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    name: name,
+                    customImage: state.draftPhotoDataUrl || null
+                };
+                state.participants.push(newParticipant);
+            }
+
+            saveState();
+            resetForm();
+            renderDrawerList();
+            renderGrid();
+        }
+
+        function startEditParticipant(id) {
+            const p = state.participants.find(item => item.id === id);
+            if (!p) return;
+
+            document.getElementById('form-edit-id').value = p.id;
+            document.getElementById('form-name-input').value = p.name;
+            document.getElementById('form-heading').textContent = 'Edit Participant';
+            document.getElementById('form-submit-btn').textContent = 'Save Changes';
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+
+            state.draftPhotoDataUrl = p.customImage || null;
+            updateFormPhotoPreview(state.draftPhotoDataUrl);
+            document.getElementById('form-name-input').focus();
+        }
+
+        function deleteParticipant(id) {
+            state.participants = state.participants.filter(p => p.id !== id);
+            state.selectedIds = state.selectedIds.filter(selId => selId !== id);
+            if (state.highlightedId === id) state.highlightedId = null;
+
+            const currentEditId = document.getElementById('form-edit-id').value;
+            if (currentEditId === id) resetForm();
+
+            saveState();
+            renderDrawerList();
+            renderGrid();
+        }
+
+        function loadSampleRoster() {
+            state.participants = JSON.parse(JSON.stringify(SAMPLE_PARTICIPANTS));
+            state.selectedIds = [];
+            state.highlightedId = null;
+            saveState();
+            resetForm();
+            renderDrawerList();
+            renderGrid();
+        }
+
+        function clearRoster() {
+            state.participants = [];
+            state.selectedIds = [];
+            state.highlightedId = null;
+            saveState();
+            resetForm();
+            renderDrawerList();
+            renderGrid();
+        }
+
+        function renderDrawerList() {
+            const listEl = document.getElementById('drawer-roster-list');
+            const countEl = document.getElementById('drawer-count');
+            countEl.textContent = state.participants.length;
+
+            if (state.participants.length === 0) {
+                listEl.innerHTML = `
+                    <div class="py-12 text-center text-xs text-slate-400">
+                        No participants yet. Use the form above to add someone.
+                    </div>
+                `;
                 return;
             }
 
-            if (!inDrawView || drawerOpen) return;
+            const selectedSet = new Set(state.selectedIds);
+            listEl.innerHTML = state.participants.map((p, idx) => {
+                const isSelected = selectedSet.has(p.id);
+                return `
+                    <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-slate-100 hover:border-slate-200 bg-white transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img src="${getParticipantImage(p, idx)}" alt="" class="w-10 h-10 rounded-xl object-cover shrink-0 ${isSelected ? 'grayscale opacity-50' : ''}">
+                            <div class="min-w-0">
+                                <p class="text-sm font-medium text-slate-800 truncate">${escapeHtml(p.name)}</p>
+                                <p class="text-[11px] text-slate-400">
+                                    ${isSelected ? 'Selected' : 'Eligible'} ${p.customImage ? '• Custom photo' : ''}
+                                </p>
+                            </div>
+                        </div>
 
-            if (e.key === '?' || e.code === 'Space' || e.key === 'Enter') {
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="startEditParticipant('${p.id}')" title="Edit participant"
+                                    class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                </svg>
+                            </button>
+                            <button onclick="deleteParticipant('${p.id}')" title="Remove participant"
+                                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* =====================================================================
+           9. KEYBOARD SHORTCUTS ("?" TO DRAW NEXT / TRIGGER DRAW)
+           ===================================================================== */
+        document.addEventListener('keydown', (e) => {
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+            const isTyping = tag === 'input' || tag === 'textarea' || e.target.isContentEditable;
+
+            if (e.key === 'Escape') {
+                closeSpotlightModal();
+                closeDrawer();
+                return;
+            }
+
+            if (isTyping) return;
+
+            // Trigger draw on '?' or '/' (shifted '?' on many layouts) or Space when in draw view
+            const isQuestionKey = e.key === '?' || (e.shiftKey && e.key === '/');
+            const isSpaceKey = e.code === 'Space';
+
+            if ((isQuestionKey || isSpaceKey) && state.activeView === 'draw') {
+                const drawerOpen = !document.getElementById('roster-drawer').classList.contains('hidden');
+                if (drawerOpen) return;
+
                 e.preventDefault();
-                if (isSweeping) return;
+
+                const modalOpen = !document.getElementById('spotlight-modal').classList.contains('hidden');
                 if (modalOpen) {
                     drawNextFromModal();
-                } else {
+                } else if (!state.isSpinning) {
                     startSelectionSweep();
                 }
             }
         });
 
-        window.addEventListener('DOMContentLoaded', initApp);
+        /* =====================================================================
+           10. UTILITIES & INITIALIZATION
+           ===================================================================== */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        loadState();
+        renderGrid();
     </script>
 </body>
 </html>
